@@ -10,6 +10,7 @@ from sqlalchemy import or_
 
 from app import db
 from app.models import Item, User
+from app.matching import find_matches
 
 bp = Blueprint("items", __name__)
 
@@ -92,8 +93,7 @@ def report(kind):
         db.session.add(item)
         db.session.commit()
         flash(f"Your {kind} item was reported successfully.", "success")
-        return redirect(url_for("items.item_detail", item_id=item.id))
-
+        return redirect(url_for("items.matches", item_id=item.id))
     return show_form({})
 
 
@@ -155,3 +155,21 @@ def delete_item(item_id):
     db.session.commit()
     flash("Item deleted.", "success")
     return redirect(url_for("items.my_items"))
+
+
+@bp.route("/item/<int:item_id>/matches")
+@login_required
+def matches(item_id):
+    item = db.session.get(Item, item_id)
+    if item is None:
+        abort(404)
+
+    opposite = "found" if item.kind == "lost" else "lost"
+    candidates = Item.query.filter(
+        Item.kind == opposite,
+        Item.status == "open",
+        Item.id != item.id,
+    ).all()
+
+    results = find_matches(item, candidates, current_app.config["UPLOAD_FOLDER"])
+    return render_template("matches.html", item=item, results=results)
