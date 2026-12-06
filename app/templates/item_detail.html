@@ -28,6 +28,7 @@
         </table>
 
         <a href="{{ url_for('items.list_items') }}" class="btn btn-outline-secondary btn-sm">Back to list</a>
+        <a href="{{ url_for('items.matches', item_id=item.id) }}" class="btn btn-primary btn-sm">Possible matches</a>
         {% if current_user.id == item.user_id or current_user.role == 'admin' %}
           <form method="post" action="{{ url_for('items.delete_item', item_id=item.id) }}"
                 class="d-inline" onsubmit="return confirm('Delete this item?');">

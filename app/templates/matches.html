@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Possible Matches{% endblock %}
+{% block content %}
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body d-flex align-items-center gap-3">
+    {% if item.image_path %}
+      <img src="{{ url_for('static', filename='uploads/' ~ item.image_path) }}"
+           style="width:90px; height:90px; object-fit:cover;" class="rounded" alt="{{ item.title }}">
+    {% endif %}
+    <div>
+      <span class="badge bg-{{ 'danger' if item.kind == 'lost' else 'success' }}">{{ item.kind|upper }}</span>
+      <h5 class="mb-0 mt-1">{{ item.title }}</h5>
+      <small class="text-muted">{{ item.category }} &middot; {{ item.location }}</small>
+    </div>
+    <a href="{{ url_for('items.item_detail', item_id=item.id) }}" class="btn btn-outline-secondary btn-sm ms-auto">View item</a>
+  </div>
+</div>
+
+<h5 class="mb-3">Possible matches
+  <small class="text-muted">(compared with {{ 'found' if item.kind == 'lost' else 'lost' }} items)</small>
+</h5>
+
+{% if results %}
+  {% for other, s in results %}
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <div class="row align-items-center g-3">
+        <div class="col-auto">
+          {% if other.image_path %}
+            <img src="{{ url_for('static', filename='uploads/' ~ other.image_path) }}"
+                 style="width:110px; height:110px; object-fit:cover;" class="rounded" alt="{{ other.title }}">
+          {% else %}
+            <div class="bg-secondary-subtle rounded d-flex align-items-center justify-content-center text-muted small"
+                 style="width:110px; height:110px;">No photo</div>
+          {% endif %}
+        </div>
+        <div class="col">
+          <h6 class="mb-1">{{ other.title }}</h6>
+          <p class="small text-muted mb-2">
+            {{ other.category }} &middot; {{ other.location }} &middot;
+            {{ other.date.strftime('%d %b %Y') if other.date else '' }}
+          </p>
+          <div class="progress mb-1" style="height:22px;">
+            <div class="progress-bar {{ 'bg-success' if s.total >= 60 else 'bg-warning' if s.total >= 40 else 'bg-secondary' }}"
+                 style="width: {{ s.total }}%">{{ s.total }}% match</div>
+          </div>
+          <small class="text-muted">
+            {% if s.used_images %}
+              Shape {{ s.orb }}% &middot; Colour {{ s.hist }}% &middot; Description {{ s.text }}%
+            {% else %}
+              Description {{ s.text }}% (a photo is missing, so only text was compared)
+            {% endif %}
+          </small>
+        </div>
+        <div class="col-md-auto">
+          <a href="{{ url_for('items.item_detail', item_id=other.id) }}" class="btn btn-sm btn-primary">View item</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="alert alert-info">
+    No possible matches yet. When someone reports a matching item, you can come back and check again.
+  </div>
+{% endif %}
+
+<a href="{{ url_for('items.list_items') }}" class="btn btn-outline-secondary btn-sm">Browse all items</a>
+{% endblock %}
