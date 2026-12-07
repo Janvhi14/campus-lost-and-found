@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Users</h4>
+  <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to dashboard</a>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle bg-white shadow-sm">
+    <thead class="table-light">
+      <tr><th>Name</th><th>Email</th><th>Role</th><th>Reports</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.name }}</td>
+        <td>{{ u.email }}</td>
+        <td><span class="badge bg-{{ 'primary' if u.role == 'admin' else 'secondary' }}">{{ u.role }}</span></td>
+        <td>{{ counts.get(u.id, 0) }}</td>
+        <td class="text-end">
+          {% if u.id != current_user.id %}
+            <form method="post" action="{{ url_for('admin.toggle_admin', user_id=u.id) }}" class="d-inline"
+                  onsubmit="return confirm('Change the role of {{ u.name }}?');">
+              <button class="btn btn-sm btn-outline-primary">
+                {{ 'Remove admin' if u.role == 'admin' else 'Make admin' }}
+              </button>
+            </form>
+          {% else %}
+            <span class="text-muted small">You</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
