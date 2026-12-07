@@ -20,11 +20,18 @@
             <li class="nav-item"><a class="nav-link" href="{{ url_for('items.report', kind='lost') }}">Report Lost</a></li>
             <li class="nav-item"><a class="nav-link" href="{{ url_for('items.report', kind='found') }}">Report Found</a></li>
             <li class="nav-item"><a class="nav-link" href="{{ url_for('items.my_items') }}">My Reports</a></li>
+            {% if current_user.role == 'admin' %}
+              <li class="nav-item"><a class="nav-link fw-bold" href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+            {% endif %}
           {% endif %}
         </ul>
         <div class="d-flex align-items-center gap-2">
           {% if current_user.is_authenticated %}
-            <span class="text-white me-2">Hi, {{ current_user.name }}</span>
+            <a class="btn btn-outline-light btn-sm" href="{{ url_for('notifications.list_notifications') }}">
+              Notifications
+              {% if unread_count %}<span class="badge bg-danger ms-1">{{ unread_count }}</span>{% endif %}
+            </a>
+            <span class="text-white mx-2">Hi, {{ current_user.name }}</span>
             <a class="btn btn-outline-light btn-sm" href="{{ url_for('auth.logout') }}">Logout</a>
           {% else %}
             <a class="btn btn-outline-light btn-sm" href="{{ url_for('auth.login') }}">Login</a>

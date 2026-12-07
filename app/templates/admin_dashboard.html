@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h4 class="mb-3">Admin dashboard</h4>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-2"><div class="card shadow-sm text-center"><div class="card-body">
+    <div class="fs-3 fw-bold">{{ stats.users }}</div><div class="small text-muted">Users</div></div></div></div>
+  <div class="col-6 col-md-2"><div class="card shadow-sm text-center"><div class="card-body">
+    <div class="fs-3 fw-bold text-danger">{{ stats.lost }}</div><div class="small text-muted">Lost reports</div></div></div></div>
+  <div class="col-6 col-md-2"><div class="card shadow-sm text-center"><div class="card-body">
+    <div class="fs-3 fw-bold text-success">{{ stats.found }}</div><div class="small text-muted">Found reports</div></div></div></div>
+  <div class="col-6 col-md-2"><div class="card shadow-sm text-center"><div class="card-body">
+    <div class="fs-3 fw-bold">{{ stats.open }}</div><div class="small text-muted">Open items</div></div></div></div>
+  <div class="col-6 col-md-2"><div class="card shadow-sm text-center"><div class="card-body">
+    <div class="fs-3 fw-bold text-primary">{{ stats.returned }}</div><div class="small text-muted">Returned</div></div></div></div>
+  <div class="col-6 col-md-2"><div class="card shadow-sm text-center"><div class="card-body">
+    <div class="fs-3 fw-bold text-warning">{{ stats.pending }}</div><div class="small text-muted">Pending claims</div></div></div></div>
+</div>
+
+<div class="d-flex gap-2 mb-4">
+  <a href="{{ url_for('admin.claims') }}" class="btn btn-warning">Review claims</a>
+  <a href="{{ url_for('admin.users') }}" class="btn btn-outline-primary">Manage users</a>
+  <a href="{{ url_for('items.list_items') }}" class="btn btn-outline-secondary">Browse all items</a>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h6 class="mb-3">Items by category</h6>
+    {% if by_category %}
+      {% for name, count in by_category %}
+        <div class="d-flex align-items-center mb-2">
+          <div style="width:120px;">{{ name }}</div>
+          <div class="progress flex-grow-1" style="height:18px;">
+            <div class="progress-bar" style="width: {{ (count / top * 100)|round }}%">{{ count }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="text-muted mb-0">No items reported yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

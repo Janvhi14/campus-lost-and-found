@@ -35,6 +35,26 @@
             <button class="btn btn-outline-danger btn-sm">Delete</button>
           </form>
         {% endif %}
+
+        {% if my_claim %}
+          <div class="alert alert-{{ 'warning' if my_claim.status == 'pending' else 'success' if my_claim.status == 'approved' else 'danger' }} mt-3 mb-0">
+            Your claim is <strong>{{ my_claim.status }}</strong>.
+          </div>
+        {% endif %}
+
+        {% if can_claim %}
+          <hr>
+          <h6>Is this your item?</h6>
+          <form method="post" action="{{ url_for('items.claim_item', item_id=item.id) }}">
+            <textarea name="proof" rows="3" class="form-control mb-2" minlength="10" required
+                      placeholder="Describe something only the owner would know: marks, scratches, contents, lock screen..."></textarea>
+            <button class="btn btn-success btn-sm">This is mine, submit claim</button>
+          </form>
+        {% elif item.kind == 'found' and item.status == 'matched' %}
+          <p class="text-muted small mt-3 mb-0">A claim on this item is waiting for admin approval.</p>
+        {% elif item.status == 'returned' %}
+          <p class="text-success small mt-3 mb-0">This item has been returned to its owner.</p>
+        {% endif %}
       </div>
     </div>
   </div>

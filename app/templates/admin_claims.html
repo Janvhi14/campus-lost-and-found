@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Review Claims{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Pending claims</h4>
+  <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to dashboard</a>
+</div>
+
+{% if pending %}
+  {% for r in pending %}
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-2">
+          {% if r['item'].image_path %}
+            <img src="{{ url_for('static', filename='uploads/' ~ r['item'].image_path) }}"
+                 style="width:100%; height:110px; object-fit:cover;" class="rounded" alt="">
+          {% else %}
+            <div class="bg-secondary-subtle rounded d-flex align-items-center justify-content-center text-muted small"
+                 style="height:110px;">No photo</div>
+          {% endif %}
+        </div>
+        <div class="col-md-7">
+          <h6>{{ r['item'].title }} <span class="badge bg-success">FOUND</span></h6>
+          <p class="small text-muted mb-2">
+            {{ r['item'].category }} &middot; {{ r['item'].location }} &middot; found by {{ r['finder'].name }}
+          </p>
+          <p class="mb-1"><strong>Claimed by:</strong> {{ r['claimant'].name }} ({{ r['claimant'].email }})</p>
+          <p class="mb-0"><strong>Proof given:</strong> {{ r['claim'].proof }}</p>
+        </div>
+        <div class="col-md-3 d-flex flex-column gap-2">
+          <form method="post" action="{{ url_for('admin.approve_claim', claim_id=r['claim'].id) }}"
+                onsubmit="return confirm('Approve this claim and mark the item as returned?');">
+            <button class="btn btn-success btn-sm w-100">Approve</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.reject_claim', claim_id=r['claim'].id) }}"
+                onsubmit="return confirm('Reject this claim?');">
+            <button class="btn btn-outline-danger btn-sm w-100">Reject</button>
+          </form>
+          <a href="{{ url_for('items.item_detail', item_id=r['item'].id) }}" class="btn btn-outline-secondary btn-sm">View item</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="alert alert-info">No pending claims right now.</div>
+{% endif %}
+
+<h5 class="mt-4 mb-3">Recently reviewed</h5>
+{% if history %}
+<div class="table-responsive">
+  <table class="table table-sm bg-white shadow-sm align-middle">
+    <thead class="table-light"><tr><th>Item</th><th>Claimed by</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for r in history %}
+      <tr>
+        <td>{{ r['item'].title if r['item'] else 'Deleted item' }}</td>
+        <td>{{ r['claimant'].name if r['claimant'] else 'Unknown' }}</td>
+        <td><span class="badge bg-{{ 'success' if r['claim'].status == 'approved' else 'danger' }}">{{ r['claim'].status }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="text-muted">Nothing reviewed yet.</p>
+{% endif %}
+{% endblock %}

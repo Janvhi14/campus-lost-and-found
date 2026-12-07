@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<h4 class="mb-3">Notifications</h4>
+
+{% if notes %}
+  <div class="list-group shadow-sm">
+    {% for n in notes %}
+      <div class="list-group-item {{ '' if n.is_read else 'list-group-item-warning' }}">
+        <div class="d-flex justify-content-between">
+          <div>
+            {% if not n.is_read %}<span class="badge bg-danger me-2">New</span>{% endif %}
+            {{ n.message }}
+          </div>
+          <small class="text-muted ms-3 text-nowrap">{{ n.created_at.strftime('%d %b, %H:%M') }}</small>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="alert alert-info">You have no notifications yet.</div>
+{% endif %}
+{% endblock %}

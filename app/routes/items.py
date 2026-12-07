@@ -9,14 +9,16 @@ from PIL import Image, UnidentifiedImageError
 from sqlalchemy import or_
 
 from app import db
-from app.models import Item, User
+from app.models import Item, User, Claim
 from app.matching import find_matches
+from app.notify import notify, notify_admins
 
 bp = Blueprint("items", __name__)
 
 CATEGORIES = ["Bag", "Bottle", "ID Card", "Phone", "Electronics",
               "Books", "Keys", "Wallet", "Clothing", "Other"]
 ALLOWED_EXT = {"png", "jpg", "jpeg"}
+NOTIFY_THRESHOLD = 40   # minimum match % that triggers a notification
 
 
 def save_image(file):
@@ -30,7 +32,7 @@ def save_image(file):
         raise ValueError("Only PNG, JPG and JPEG images are allowed.")
 
     try:
-        Image.open(file.stream).verify()   # checks it is a real image
+        Image.open(file.stream).verify()
     except (UnidentifiedImageError, OSError):
         raise ValueError("The uploaded file is not a valid image.")
     file.stream.seek(0)
@@ -40,6 +42,31 @@ def save_image(file):
     os.makedirs(folder, exist_ok=True)
     file.save(os.path.join(folder, name))
     return name
+
+
+def notify_matching_owners(item):
+    """Tell the owners of similar opposite-type items that a possible match exists."""
+    opposite = "found" if item.kind == "lost" else "lost"
+    candidates = Item.query.filter(
+        Item.kind == opposite,
+        Item.status == "open",
+        Item.id != item.id,
+    ).all()
+    found_matches = find_matches(item, candidates,
+                                 current_app.config["UPLOAD_FOLDER"],
+                                 threshold=NOTIFY_THRESHOLD)
+    for other, scores in found_matches:
+        if other.user_id == item.user_id:
+            continue
+        if item.kind == "found":
+            msg = (f"A found item '{item.title}' may match your lost item "
+                   f"'{other.title}' ({scores['total']}% match).")
+        else:
+            msg = (f"A lost item '{item.title}' may match the item you found, "
+                   f"'{other.title}' ({scores['total']}% match).")
+        notify(other.user_id, msg)
+    if found_matches:
+        db.session.commit()
 
 
 @bp.app_errorhandler(413)
@@ -92,8 +119,12 @@ def report(kind):
                     image_path=filename, user_id=current_user.id)
         db.session.add(item)
         db.session.commit()
+
+        notify_matching_owners(item)
+
         flash(f"Your {kind} item was reported successfully.", "success")
         return redirect(url_for("items.matches", item_id=item.id))
+
     return show_form({})
 
 
@@ -126,7 +157,40 @@ def item_detail(item_id):
     if item is None:
         abort(404)
     reporter = db.session.get(User, item.user_id)
-    return render_template("item_detail.html", item=item, reporter=reporter)
+    my_claim = (Claim.query.filter_by(item_id=item.id, claimant_id=current_user.id)
+                .order_by(Claim.id.desc()).first())
+    can_claim = (item.kind == "found" and item.status == "open"
+                 and item.user_id != current_user.id)
+    return render_template("item_detail.html", item=item, reporter=reporter,
+                           my_claim=my_claim, can_claim=can_claim)
+
+
+@bp.route("/item/<int:item_id>/claim", methods=["POST"])
+@login_required
+def claim_item(item_id):
+    item = db.session.get(Item, item_id)
+    if item is None:
+        abort(404)
+
+    if item.kind != "found" or item.status != "open" or item.user_id == current_user.id:
+        flash("This item cannot be claimed.", "danger")
+        return redirect(url_for("items.item_detail", item_id=item.id))
+
+    proof = request.form.get("proof", "").strip()
+    if len(proof) < 10:
+        flash("Please describe your proof of ownership (at least 10 characters).", "danger")
+        return redirect(url_for("items.item_detail", item_id=item.id))
+
+    db.session.add(Claim(item_id=item.id, claimant_id=current_user.id, proof=proof))
+    item.status = "matched"          # locked until the admin decides
+    notify(item.user_id,
+           f"{current_user.name} has claimed the item you found: '{item.title}'. "
+           f"The admin will review it.")
+    notify_admins(f"New claim from {current_user.name} for '{item.title}'. Please review it.")
+    db.session.commit()
+
+    flash("Your claim was submitted. The admin will review it.", "success")
+    return redirect(url_for("items.item_detail", item_id=item.id))
 
 
 @bp.route("/my-items")
@@ -151,6 +215,7 @@ def delete_item(item_id):
         if os.path.exists(path):
             os.remove(path)
 
+    Claim.query.filter_by(item_id=item.id).delete()
     db.session.delete(item)
     db.session.commit()
     flash("Item deleted.", "success")
